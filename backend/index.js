@@ -1,20 +1,14 @@
 const express = require("express");
 const cors = require("cors");
-const expressSession = require("express-session");
+const session = require("express-session");
 const passport = require("passport");
 const GitHubStrategy = require("passport-github2").Strategy;
 const dotenv = require("dotenv");
-const githubRoutes = require("./routes/github");
 
 dotenv.config();
 
-// Validate required env variables
-["GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET", "GEMINI_API_KEY"].forEach(key => {
-  if (!process.env[key]) {
-    console.error(`❌ Missing environment variable: ${key}`);
-    process.exit(1);
-  }
-});
+const githubRoutes = require("./routes/github");
+const summaryRoutes = require("./routes/summary");
 
 const app = express();
 
@@ -22,18 +16,15 @@ app.use(cors({ origin: "http://localhost:3000", credentials: true }));
 app.use(express.json({ limit: "5mb" }));
 app.use(express.urlencoded({ extended: true, limit: "5mb" }));
 
-app.use(
-  expressSession({
-    secret: process.env.SESSION_SECRET || "workik-secret",
-    resave: false,
-    saveUninitialized: false,
-  })
-);
+app.use(session({
+  secret: "workik-secret",
+  resave: false,
+  saveUninitialized: false,
+}));
 
 app.use(passport.initialize());
 app.use(passport.session());
 
-// GitHub OAuth setup
 passport.use(
   new GitHubStrategy(
     {
@@ -52,6 +43,7 @@ passport.serializeUser((user, done) => done(null, user));
 passport.deserializeUser((obj, done) => done(null, obj));
 
 app.use("/", githubRoutes);
+app.use("/", summaryRoutes);
 
 app.listen(5000, () => {
   console.log("✅ Backend running at http://localhost:5000");
